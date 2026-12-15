@@ -1,19 +1,8 @@
-import {
-  Show,
-  children,
-  createMemo,
-  mergeProps,
-  splitProps,
-  type JSX,
-} from 'solid-js';
+import { Show, children, createMemo, splitProps, type JSX } from 'solid-js';
 import { clamp } from '../lib/format';
-import { SOURCE_BY_ID, SOURCE_COLORS } from '../data/sources';
+import { SOURCE_BY_ID } from '../data/sources';
 import type { SourceId } from '../types';
 import { Icon } from './Icon';
-
-/* -------------------------------------------------------------------------- */
-/* Panel                                                                       */
-/* -------------------------------------------------------------------------- */
 
 interface PanelProps {
   title?: string;
@@ -25,47 +14,34 @@ interface PanelProps {
 }
 
 export function Panel(props: PanelProps) {
-  const merged = mergeProps({ bodyClass: 'p-5' }, props);
-  const [local, rest] = splitProps(merged, [
-    'title',
-    'eyebrow',
-    'action',
-    'class',
-    'bodyClass',
-    'children',
-  ]);
-  const content = children(() => local.children);
+  const content = children(() => props.children);
 
   return (
-    <section class={`panel ${local.class ?? ''}`} {...rest}>
-      <Show when={local.eyebrow || local.title || local.action}>
+    <section class={`panel ${props.class ?? ''}`}>
+      <Show when={props.eyebrow || props.title || props.action}>
         <header class="flex items-start justify-between gap-3 border-b border-line px-4 py-3">
           <div class="min-w-0">
-            <Show when={local.eyebrow}>
-              <p class="eyebrow text-faint">{local.eyebrow}</p>
+            <Show when={props.eyebrow}>
+              <p class="eyebrow text-faint">{props.eyebrow}</p>
             </Show>
-            <Show when={local.title}>
+            <Show when={props.title}>
               <h2
                 class="text-[12px] font-semibold tracking-tight text-ink"
-                classList={{ 'mt-1': Boolean(local.eyebrow) }}
+                classList={{ 'mt-1': Boolean(props.eyebrow) }}
               >
-                {local.title}
+                {props.title}
               </h2>
             </Show>
           </div>
-          <Show when={local.action}>
-            <div class="shrink-0">{local.action}</div>
+          <Show when={props.action}>
+            <div class="shrink-0">{props.action}</div>
           </Show>
         </header>
       </Show>
-      <div class={local.bodyClass}>{content()}</div>
+      <div class={props.bodyClass ?? 'p-5'}>{content()}</div>
     </section>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* Button                                                                      */
-/* -------------------------------------------------------------------------- */
 
 type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'subtle';
 type ButtonSize = 'sm' | 'md' | 'icon';
@@ -89,29 +65,19 @@ const BUTTON_SIZES: Record<ButtonSize, string> = {
   icon: 'h-9 w-9 rounded',
 };
 
-const BUTTON_DEFAULTS: { variant: ButtonVariant; size: ButtonSize } = {
-  variant: 'outline',
-  size: 'md',
-};
-
 export function Button(props: ButtonProps) {
-  const merged = mergeProps(BUTTON_DEFAULTS, props);
-  const [local, rest] = splitProps(merged, ['variant', 'size', 'class', 'children']);
+  const [local, rest] = splitProps(props, ['variant', 'size', 'class', 'children']);
 
   return (
     <button
       type="button"
       {...rest}
-      class={`focus-ring inline-flex shrink-0 items-center justify-center gap-2 font-medium transition-colors disabled:pointer-events-none disabled:opacity-40 ${BUTTON_VARIANTS[local.variant]} ${BUTTON_SIZES[local.size]} ${local.class ?? ''}`}
+      class={`focus-ring inline-flex shrink-0 items-center justify-center gap-2 font-medium transition-colors disabled:pointer-events-none disabled:opacity-40 ${BUTTON_VARIANTS[local.variant ?? 'outline']} ${BUTTON_SIZES[local.size ?? 'md']} ${local.class ?? ''}`}
     >
       {local.children}
     </button>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* Source marks                                                                */
-/* -------------------------------------------------------------------------- */
 
 export function SourceDot(props: { source: SourceId; size?: number; class?: string }) {
   return (
@@ -120,8 +86,8 @@ export function SourceDot(props: { source: SourceId; size?: number; class?: stri
       style={{
         width: `${props.size ?? 6}px`,
         height: `${props.size ?? 6}px`,
-        'background-color': SOURCE_COLORS[props.source],
-        'box-shadow': `0 0 0 3px color-mix(in srgb, ${SOURCE_COLORS[props.source]} 14%, transparent)`,
+        'background-color': SOURCE_BY_ID[props.source].color,
+        'box-shadow': `0 0 0 3px color-mix(in srgb, ${SOURCE_BY_ID[props.source].color} 14%, transparent)`,
       }}
     />
   );
@@ -132,17 +98,13 @@ export function SourceTag(props: { source: SourceId }) {
   return (
     <span
       class="inline-flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.08em]"
-      style={{ color: SOURCE_COLORS[props.source] }}
+      style={{ color: SOURCE_BY_ID[props.source].color }}
     >
       <SourceDot source={props.source} size={5} />
       {source().short}
     </span>
   );
 }
-
-/* -------------------------------------------------------------------------- */
-/* Sparkline                                                                   */
-/* -------------------------------------------------------------------------- */
 
 export function Sparkline(props: {
   values: number[];
@@ -193,10 +155,6 @@ export function Sparkline(props: {
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Score meter                                                                 */
-/* -------------------------------------------------------------------------- */
-
 export function ScoreMeter(props: {
   value: number;
   color?: string;
@@ -223,20 +181,15 @@ export function ScoreMeter(props: {
   );
 }
 
-/* -------------------------------------------------------------------------- */
-/* Empty state + skeleton                                                      */
-/* -------------------------------------------------------------------------- */
-
 export function EmptyState(props: {
-  icon?: 'search' | 'feed' | 'alert' | 'globe';
+  icon: 'search' | 'alert';
   title: string;
   message: string;
-  action?: JSX.Element;
 }) {
   return (
     <div class="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
       <span class="flex h-11 w-11 items-center justify-center rounded border border-line bg-panel-2 text-faint">
-        <Icon name={props.icon ?? 'search'} size={20} />
+        <Icon name={props.icon} size={20} />
       </span>
       <div>
         <p class="text-sm font-medium text-ink">{props.title}</p>
@@ -244,7 +197,6 @@ export function EmptyState(props: {
           {props.message}
         </p>
       </div>
-      {props.action}
     </div>
   );
 }

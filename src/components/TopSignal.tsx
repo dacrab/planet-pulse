@@ -1,6 +1,6 @@
 import { Show } from 'solid-js';
 import { usePulse } from '../stores/pulse';
-import { SOURCE_COLORS } from '../data/sources';
+import { SOURCE_BY_ID } from '../data/sources';
 import { Icon } from './Icon';
 import { Button, Panel, ScoreMeter, SourceTag } from './UI';
 
@@ -41,7 +41,7 @@ export function TopSignal() {
               <div class="min-w-0 flex-1">
                 <ScoreMeter
                   value={event.score}
-                  color={SOURCE_COLORS[event.source]}
+                  color={SOURCE_BY_ID[event.source].color}
                 />
                 <p class="eyebrow mt-1.5 text-[8px] text-faint">score</p>
               </div>

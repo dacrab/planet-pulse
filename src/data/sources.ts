@@ -68,10 +68,6 @@ async function fetchJson(url: string, timeout = 12_000): Promise<unknown> {
   }
 }
 
-/* -------------------------------------------------------------------------- */
-/* Earthquakes — USGS                                                          */
-/* -------------------------------------------------------------------------- */
-
 async function fetchEarthquakes(): Promise<PulseEvent[]> {
   const data = parseEarthquakes(
     await fetchJson(
@@ -99,7 +95,6 @@ async function fetchEarthquakes(): Promise<PulseEvent[]> {
         place: label,
         score: clamp(magnitude * 15 + 5, 4, 100),
         value: magnitude,
-        unit: 'M',
         tags: [
           'seismic',
           magnitude >= 5 ? 'major' : magnitude >= 3 ? 'felt' : 'minor',
@@ -115,10 +110,6 @@ async function fetchEarthquakes(): Promise<PulseEvent[]> {
     })
     .sort((a, b) => b.timestamp - a.timestamp);
 }
-
-/* -------------------------------------------------------------------------- */
-/* News — ok.surf / Google News                                                */
-/* -------------------------------------------------------------------------- */
 
 const SECTION_SCORES: Record<string, number> = {
   World: 48,
@@ -172,10 +163,6 @@ async function fetchNews(): Promise<PulseEvent[]> {
   return events;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Space — Where the ISS at?                                                   */
-/* -------------------------------------------------------------------------- */
-
 async function fetchSpace(): Promise<PulseEvent[]> {
   const data = parseIss(
     await fetchJson('https://api.wheretheiss.at/v1/satellites/25544')
@@ -196,7 +183,6 @@ async function fetchSpace(): Promise<PulseEvent[]> {
       place: 'Low Earth orbit',
       score: 24,
       value: altitude,
-      unit: 'km',
       tags: ['orbital', data.visibility],
       metrics: [
         { label: 'Altitude', value: `${round(altitude)} km` },
@@ -211,10 +197,6 @@ async function fetchSpace(): Promise<PulseEvent[]> {
     },
   ];
 }
-
-/* -------------------------------------------------------------------------- */
-/* Weather — Open-Meteo                                                        */
-/* -------------------------------------------------------------------------- */
 
 const WMO: Record<number, string> = {
   0: 'Clear',
@@ -285,7 +267,6 @@ async function fetchWeather(): Promise<PulseEvent[]> {
         place: city.name,
         score: conditionScore(current.weatherCode, current.temperature),
         value: current.temperature,
-        unit: '°C',
         tags: [
           condition.toLowerCase(),
           isDay ? 'day' : 'night',
@@ -307,10 +288,6 @@ async function fetchWeather(): Promise<PulseEvent[]> {
     })
     .filter((event): event is PulseEvent => event !== null);
 }
-
-/* -------------------------------------------------------------------------- */
-/* Crypto — Binance public market data                                         */
-/* -------------------------------------------------------------------------- */
 
 const COINS: Array<{ symbol: string; name: string }> = [
   { symbol: 'BTCUSDT', name: 'Bitcoin' },
@@ -374,7 +351,6 @@ async function fetchCrypto(): Promise<PulseEvent[]> {
         score: clamp(Math.abs(change) * 7 + 8, 8, 98),
         value: lastPrice,
         delta: change,
-        unit: 'USD',
         tags: ['markets', change >= 0 ? 'gain' : 'loss', name.toLowerCase()],
         metrics,
         search: makeSearch(name, symbol, 'crypto market price', change >= 0 ? 'gain' : 'loss'),
@@ -384,10 +360,6 @@ async function fetchCrypto(): Promise<PulseEvent[]> {
     .sort((a, b) => Math.abs(b.delta ?? 0) - Math.abs(a.delta ?? 0))
     .slice(0, 16);
 }
-
-/* -------------------------------------------------------------------------- */
-/* Sports — TheSportsDB                                                        */
-/* -------------------------------------------------------------------------- */
 
 async function fetchSports(): Promise<PulseEvent[]> {
   const today = new Date().toISOString().slice(0, 10);
@@ -433,19 +405,6 @@ async function fetchSports(): Promise<PulseEvent[]> {
     .slice(0, 12);
 }
 
-/* -------------------------------------------------------------------------- */
-/* Registry                                                                    */
-/* -------------------------------------------------------------------------- */
-
-export const SOURCE_COLORS: Record<SourceId, string> = {
-  earthquake: 'var(--src-earthquake)',
-  news: 'var(--src-news)',
-  space: 'var(--src-space)',
-  weather: 'var(--src-weather)',
-  crypto: 'var(--src-crypto)',
-  sports: 'var(--src-sports)',
-};
-
 const SOURCE_BY_ID: Record<SourceId, SourceDefinition> = {
   earthquake: {
     id: 'earthquake',
@@ -453,7 +412,7 @@ const SOURCE_BY_ID: Record<SourceId, SourceDefinition> = {
     short: 'Quakes',
     kind: 'event',
     icon: 'activity',
-    color: SOURCE_COLORS.earthquake,
+    color: 'var(--src-earthquake)',
     blurb: 'USGS seismic events from the last 24 hours.',
     interval: 60_000,
     docs: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php',
@@ -465,7 +424,7 @@ const SOURCE_BY_ID: Record<SourceId, SourceDefinition> = {
     short: 'News',
     kind: 'event',
     icon: 'feed',
-    color: SOURCE_COLORS.news,
+    color: 'var(--src-news)',
     blurb: 'Headlines from Google News via the ok.surf feed.',
     interval: 300_000,
     docs: 'https://ok.surf/',
@@ -477,7 +436,7 @@ const SOURCE_BY_ID: Record<SourceId, SourceDefinition> = {
     short: 'Orbit',
     kind: 'signal',
     icon: 'orbit',
-    color: SOURCE_COLORS.space,
+    color: 'var(--src-space)',
     blurb: 'Live position, altitude and velocity of the ISS.',
     interval: 10_000,
     docs: 'https://wheretheiss.at/',
@@ -489,7 +448,7 @@ const SOURCE_BY_ID: Record<SourceId, SourceDefinition> = {
     short: 'Weather',
     kind: 'signal',
     icon: 'cloud',
-    color: SOURCE_COLORS.weather,
+    color: 'var(--src-weather)',
     blurb: 'Current conditions across six monitored cities.',
     interval: 600_000,
     docs: 'https://open-meteo.com/',
@@ -501,7 +460,7 @@ const SOURCE_BY_ID: Record<SourceId, SourceDefinition> = {
     short: 'Markets',
     kind: 'signal',
     icon: 'coin',
-    color: SOURCE_COLORS.crypto,
+    color: 'var(--src-crypto)',
     blurb: '24-hour price action from Binance public market data.',
     interval: 20_000,
     docs: 'https://binance-docs.github.io/apidocs/spot/en/',
@@ -513,7 +472,7 @@ const SOURCE_BY_ID: Record<SourceId, SourceDefinition> = {
     short: 'Sports',
     kind: 'event',
     icon: 'trophy',
-    color: SOURCE_COLORS.sports,
+    color: 'var(--src-sports)',
     blurb: "Today's football fixtures from TheSportsDB.",
     interval: 900_000,
     docs: 'https://www.thesportsdb.com/free_sports_api',

@@ -22,10 +22,6 @@ function requireRecord(value: unknown, label: string): Record<string, unknown> {
   return value;
 }
 
-/* -------------------------------------------------------------------------- */
-/* Earthquakes — USGS                                                          */
-/* -------------------------------------------------------------------------- */
-
 interface QuakeRecord {
   id: string;
   magnitude: number | null;
@@ -60,9 +56,7 @@ export function parseEarthquakes(payload: unknown): QuakeRecord[] {
     const depth = finiteNumber(coordinates[2]);
     if (lon === undefined || lat === undefined || depth === undefined) continue;
 
-    const rawMag = properties['mag'];
-    const magnitude =
-      typeof rawMag === 'number' && Number.isFinite(rawMag) ? rawMag : null;
+    const magnitude = finiteNumber(properties['mag']) ?? null;
 
     records.push({
       id,
@@ -78,10 +72,6 @@ export function parseEarthquakes(payload: unknown): QuakeRecord[] {
 
   return records;
 }
-
-/* -------------------------------------------------------------------------- */
-/* News — ok.surf / Google News                                                */
-/* -------------------------------------------------------------------------- */
 
 interface NewsRecord {
   title: string;
@@ -116,10 +106,6 @@ export function parseNewsFeed(payload: unknown): Record<string, NewsRecord[]> {
 
   return sections;
 }
-
-/* -------------------------------------------------------------------------- */
-/* Space — Where the ISS at?                                                   */
-/* -------------------------------------------------------------------------- */
 
 interface IssRecord {
   latitude: number;
@@ -164,10 +150,6 @@ export function parseIss(payload: unknown): IssRecord {
   };
 }
 
-/* -------------------------------------------------------------------------- */
-/* Weather — Open-Meteo                                                        */
-/* -------------------------------------------------------------------------- */
-
 interface WeatherCurrent {
   time: string;
   temperature: number;
@@ -176,9 +158,7 @@ interface WeatherCurrent {
   isDay: boolean;
 }
 
-export function parseWeather(
-  payload: unknown
-): Array<WeatherCurrent | null> {
+export function parseWeather(payload: unknown): Array<WeatherCurrent | null> {
   const rows = Array.isArray(payload)
     ? payload
     : isRecord(payload)
@@ -217,10 +197,6 @@ export function parseWeather(
   });
 }
 
-/* -------------------------------------------------------------------------- */
-/* Crypto — Binance public market data                                         */
-/* -------------------------------------------------------------------------- */
-
 interface BinanceTickerRecord {
   symbol: string;
   lastPrice: number;
@@ -230,9 +206,7 @@ interface BinanceTickerRecord {
   quoteVolume: number;
 }
 
-export function parseBinanceTickers(
-  payload: unknown
-): BinanceTickerRecord[] {
+export function parseBinanceTickers(payload: unknown): BinanceTickerRecord[] {
   if (!Array.isArray(payload)) throw new Error('Unexpected Binance response');
 
   const records: BinanceTickerRecord[] = [];
@@ -268,10 +242,6 @@ export function parseBinanceTickers(
 
   return records;
 }
-
-/* -------------------------------------------------------------------------- */
-/* Sports — TheSportsDB                                                        */
-/* -------------------------------------------------------------------------- */
 
 interface SportsRecord {
   id: string;

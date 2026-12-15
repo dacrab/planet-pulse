@@ -1,11 +1,9 @@
 import { onCleanup } from 'solid-js';
 
-/** Focus an element after it mounts. Used by dialogs and the command palette. */
 export function focus(el: HTMLElement) {
   requestAnimationFrame(() => el.focus());
 }
 
-/** Reveal a section once it enters the viewport. */
 export function reveal(el: HTMLElement) {
   if (
     typeof IntersectionObserver === 'undefined' ||

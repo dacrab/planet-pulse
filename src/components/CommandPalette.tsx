@@ -18,7 +18,6 @@ import { focus } from '../directives';
 import type { IconName } from '../types';
 
 interface Command {
-  id: string;
   label: string;
   hint: string;
   icon: IconName;
@@ -43,7 +42,6 @@ export function CommandPalette() {
 
     const base: Command[] = [
       {
-        id: 'nav-overview',
         label: 'Overview',
         hint: 'Map, feed status and summary',
         icon: 'globe',
@@ -51,7 +49,6 @@ export function CommandPalette() {
         run: run(() => navigate('/')),
       },
       {
-        id: 'nav-feed',
         label: 'Event log',
         hint: 'Search and filter all events',
         icon: 'feed',
@@ -59,7 +56,6 @@ export function CommandPalette() {
         run: run(() => navigate('/feed')),
       },
       {
-        id: 'nav-sources',
         label: 'Sources',
         hint: 'Inspect all six public feeds',
         icon: 'layers',
@@ -67,7 +63,6 @@ export function CommandPalette() {
         run: run(() => navigate('/sources')),
       },
       {
-        id: 'nav-intelligence',
         label: 'Intelligence',
         hint: 'Correlations, alerts and method',
         icon: 'spark',
@@ -75,7 +70,6 @@ export function CommandPalette() {
         run: run(() => navigate('/intelligence')),
       },
       {
-        id: 'action-theme',
         label: `Switch to ${pulse.theme() === 'dark' ? 'light' : 'dark'} theme`,
         hint: 'Toggle light or dark',
         icon: pulse.theme() === 'dark' ? 'sun' : 'moon',
@@ -83,7 +77,6 @@ export function CommandPalette() {
         run: run(pulse.toggleTheme),
       },
       {
-        id: 'action-pause',
         label: pulse.paused() ? 'Resume live feeds' : 'Pause live feeds',
         hint: 'Stop or restart automatic polling',
         icon: pulse.paused() ? 'play' : 'pause',
@@ -91,7 +84,6 @@ export function CommandPalette() {
         run: run(pulse.togglePaused),
       },
       {
-        id: 'action-refresh',
         label: 'Refresh all feeds',
         hint: 'Fetch every source now',
         icon: 'refresh',
@@ -99,7 +91,6 @@ export function CommandPalette() {
         run: run(pulse.refreshAll),
       },
       ...SOURCES.map<Command>((source) => ({
-        id: `source-${source.id}`,
         label: `Open ${source.label}`,
         hint: source.blurb,
         icon: source.icon,
@@ -128,7 +119,6 @@ export function CommandPalette() {
     return pool.slice(0, 8).map((event) => {
       const source = SOURCE_BY_ID[event.source];
       return {
-        id: `event-${event.id}`,
         label: event.title,
         hint: `${source.label} · ${event.subtitle}`,
         icon: source.icon,

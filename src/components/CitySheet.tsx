@@ -72,17 +72,12 @@ export function CitySheet(props: {
     () => pulse.events().find((event) => event.source === 'space') ?? null
   );
 
-  const stationDistance = createMemo(() => {
-    const event = station();
-    if (!event || event.lat === undefined || event.lon === undefined) {
-      return null;
-    }
-    return haversineKm(props.city.lat, props.city.lon, event.lat, event.lon);
-  });
-
   const stationDistanceLabel = createMemo(() => {
-    const km = stationDistance();
-    return km === null ? null : `${kmLabel(km)} away`;
+    const event = station();
+    if (!event || !hasLocation(event)) return null;
+    return `${kmLabel(
+      haversineKm(props.city.lat, props.city.lon, event.lat, event.lon)
+    )} away`;
   });
 
   const aliases = createMemo(() => [

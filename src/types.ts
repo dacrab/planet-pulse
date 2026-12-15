@@ -81,7 +81,6 @@ export interface PulseEvent {
   value?: number;
   /** Signed change where relevant (markets). */
   delta?: number;
-  unit?: string;
   tags: string[];
   metrics: EventMetric[];
   search: string;

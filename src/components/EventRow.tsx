@@ -67,7 +67,6 @@ export function EventRow(props: {
 
 export function EventList(props: {
   events: PulseEvent[];
-  class?: string | undefined;
   emptyTitle?: string | undefined;
   emptyMessage?: string | undefined;
 }) {
@@ -88,13 +87,11 @@ export function EventList(props: {
         />
       }
     >
-      <div class={props.class ?? ''}>
-        <For each={props.events}>
-          {(event) => (
-            <EventRow event={event} selected={() => isSelected(event.id)} />
-          )}
-        </For>
-      </div>
+      <For each={props.events}>
+        {(event) => (
+          <EventRow event={event} selected={() => isSelected(event.id)} />
+        )}
+      </For>
     </Show>
   );
 }

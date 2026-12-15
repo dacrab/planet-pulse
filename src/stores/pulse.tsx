@@ -15,7 +15,7 @@ import {
   type JSX,
   type Setter,
 } from 'solid-js';
-import { createStore, produce, type SetStoreFunction } from 'solid-js/store';
+import { createStore, type SetStoreFunction } from 'solid-js/store';
 import { useSearchParams } from '@solidjs/router';
 import {
   SOURCES,
@@ -54,7 +54,6 @@ interface SourceResult {
 }
 
 interface SourceRuntime {
-  meta: SourceDefinition;
   events: Accessor<PulseEvent[]>;
   status: Accessor<SourceStatus>;
   error: Accessor<string | null>;
@@ -63,10 +62,8 @@ interface SourceRuntime {
   refresh: () => void;
 }
 
-const ALL_SOURCE_IDS = SOURCES.map((source) => source.id);
-
 const defaultFilters: Filters = {
-  sources: [...ALL_SOURCE_IDS],
+  sources: SOURCES.map((source) => source.id),
   window: null,
   query: '',
   sort: 'newest',
@@ -144,7 +141,6 @@ function createSourceRuntime(
   });
 
   return {
-    meta,
     events: () => data()?.events ?? [],
     status,
     error: failure,
@@ -196,9 +192,9 @@ export function PulseProvider(props: { children: JSX.Element }) {
   const [commandOpen, setCommandOpen] = createSignal(false);
   const [dismissed, setDismissed] = createSignal<string[]>([]);
 
-  const prefersLight =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-color-scheme: light)').matches;
+  const prefersLight = window.matchMedia?.(
+    '(prefers-color-scheme: light)'
+  ).matches;
 
   const [theme, setTheme] = usePersistedSignal<Theme>(
     'pulse:theme',
@@ -207,7 +203,6 @@ export function PulseProvider(props: { children: JSX.Element }) {
   );
 
   createComputed(() => {
-    if (typeof document === 'undefined') return;
     const value = theme();
     document.documentElement.dataset['theme'] = value;
     document.documentElement.style.colorScheme = value;
@@ -292,27 +287,17 @@ export function PulseProvider(props: { children: JSX.Element }) {
     return 'live';
   });
 
-  const [trail, setTrail] = createStore<{ points: TrailPoint[] }>({
-    points: [],
-  });
+  const [trail, setTrail] = createSignal<TrailPoint[]>([]);
 
   createEffect(() => {
     const iss = runtimes.space.events()[0];
     if (iss?.lat === undefined || iss.lon === undefined) return;
 
-    const last = untrack(() => trail.points[trail.points.length - 1]);
-    if (last && last.timestamp === iss.timestamp) return;
+    const point = { lat: iss.lat, lon: iss.lon, timestamp: iss.timestamp };
+    const last = untrack(() => trail().at(-1));
+    if (last?.timestamp === point.timestamp) return;
 
-    const lat = iss.lat;
-    const lon = iss.lon;
-    const timestamp = iss.timestamp;
-
-    setTrail(
-      produce((state) => {
-        state.points.push({ lat, lon, timestamp });
-        if (state.points.length > 18) state.points.shift();
-      })
-    );
+    setTrail((points) => [...points.slice(-17), point]);
   });
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -382,7 +367,7 @@ export function PulseProvider(props: { children: JSX.Element }) {
     selectedEvent,
     openEvent,
     closeEvent,
-    issTrail: () => trail.points,
+    issTrail: trail,
     online,
     lastUpdateLabel,
   };

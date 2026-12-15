@@ -10,7 +10,7 @@ import {
 import { Portal } from 'solid-js/web';
 import { A } from '@solidjs/router';
 import { usePulse } from '../stores/pulse';
-import { SOURCE_BY_ID, SOURCE_COLORS } from '../data/sources';
+import { SOURCE_BY_ID } from '../data/sources';
 import { hasLocation } from '../types';
 import { timeAgoLabel } from '../lib/format';
 import { Icon } from './Icon';
@@ -127,7 +127,7 @@ export function EventDrawer() {
 
                 <ScoreMeter
                   value={selected().score}
-                  color={SOURCE_COLORS[selected().source]}
+                  color={SOURCE_BY_ID[selected().source].color}
                   class="mt-4"
                 />
 

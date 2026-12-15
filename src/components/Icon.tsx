@@ -156,12 +156,7 @@ const PATHS: Record<IconName, () => JSX.Element> = {
   ),
 };
 
-export function Icon(props: {
-  name: IconName;
-  size?: number;
-  class?: string;
-  strokeWidth?: number;
-}) {
+export function Icon(props: { name: IconName; size?: number; class?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -169,7 +164,7 @@ export function Icon(props: {
       height={props.size ?? 18}
       fill="none"
       stroke="currentColor"
-      stroke-width={props.strokeWidth ?? 1.7}
+      stroke-width="1.7"
       stroke-linecap="round"
       stroke-linejoin="round"
       class={props.class}

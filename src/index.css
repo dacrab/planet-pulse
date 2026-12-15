@@ -200,10 +200,6 @@
     background: color-mix(in srgb, var(--chip) 10%, transparent);
   }
 
-  .source-chip.is-active .source-dot {
-    opacity: 1;
-  }
-
   .ticker-track {
     display: flex;
     width: max-content;

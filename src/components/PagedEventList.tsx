@@ -3,11 +3,6 @@ import type { PulseEvent } from '../types';
 import { EventList } from './EventRow';
 import { Button } from './UI';
 
-/**
- * Event list with simple client-side paging.
- * `resetKey` should change whenever filters/search change so the reader
- * starts from the first page of the new result set.
- */
 export function PagedEventList(props: {
   events: PulseEvent[];
   pageSize?: number;
