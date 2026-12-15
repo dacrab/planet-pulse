@@ -155,9 +155,17 @@ describe('parseWeather', () => {
           is_day: 0,
         },
       },
+      {
+        current: {
+          time: '2026-01-01T12:00',
+          temperature_2m: 5,
+          weather_code: 61,
+          wind_speed_10m: 3,
+        },
+      },
     ]);
 
-    expect(currents).toHaveLength(4);
+    expect(currents).toHaveLength(5);
     expect(currents[0]).toEqual({
       time: '2026-01-01T12:00',
       temperature: 21.5,
@@ -168,6 +176,7 @@ describe('parseWeather', () => {
     expect(currents[1]).toBeNull();
     expect(currents[2]).toBeNull();
     expect(currents[3]?.isDay).toBe(false);
+    expect(currents[4]).toBeNull();
   });
 
   it('accepts a single object response', () => {

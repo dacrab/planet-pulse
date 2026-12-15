@@ -118,10 +118,11 @@ export function CommandPalette() {
   const eventResults = createMemo<Command[]>(() => {
     const search = deferredQuery().trim().toLowerCase();
     const all = pulse.events();
+    const top = pulse.top();
     const pool = search
       ? all.filter((event) => event.search.includes(search))
-      : pulse.top()
-        ? [pulse.top()!]
+      : top
+        ? [top]
         : [];
 
     return pool.slice(0, 8).map((event) => {
@@ -211,7 +212,7 @@ export function CommandPalette() {
                 }}
                 placeholder="Search events, sources, actions…"
                 class="h-14 w-full bg-transparent text-sm text-ink outline-none placeholder:text-faint"
-                use:focus
+                ref={(element) => focus(element)}
                 aria-label="Search commands and events"
               />
               <Kbd>esc</Kbd>

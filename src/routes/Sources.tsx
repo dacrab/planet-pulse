@@ -56,7 +56,7 @@ export default function Sources() {
 
             return (
               <article
-                use:reveal
+                ref={(element) => reveal(element)}
                 class="panel group flex flex-col p-4"
                 aria-label={`${source.label} source`}
               >

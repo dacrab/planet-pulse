@@ -17,8 +17,11 @@ import { PagedEventList } from '../components/PagedEventList';
 
 export default function SourceDetail() {
   const pulse = usePulse();
-  const params = useParams<{ source: string }>();
-  const source = createMemo(() => findSource(params.source));
+  const params = useParams();
+  const source = createMemo(() => {
+    const id = params['source'];
+    return id ? findSource(id) : undefined;
+  });
   const searchId = createUniqueId();
   const [query, setQuery] = createSignal('');
   const deferredQuery = createDeferred(query);

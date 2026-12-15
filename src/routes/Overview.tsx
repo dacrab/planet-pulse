@@ -51,7 +51,7 @@ export default function Overview() {
       </header>
 
       <section
-        use:reveal
+        ref={(element) => reveal(element)}
         class="mt-6 grid gap-4 lg:grid-cols-12"
         aria-label="World overview"
       >
@@ -65,7 +65,7 @@ export default function Overview() {
       </section>
 
       <section
-        use:reveal
+        ref={(element) => reveal(element)}
         class="mt-4 grid gap-4 md:grid-cols-3"
         aria-label="Data panels"
       >
@@ -75,7 +75,7 @@ export default function Overview() {
       </section>
 
       <section
-        use:reveal
+        ref={(element) => reveal(element)}
         class="mt-4 grid gap-4 lg:grid-cols-12"
         aria-label="Latest events"
       >

@@ -196,11 +196,13 @@ export function parseWeather(
     const temperature = finiteNumber(current['temperature_2m']);
     const weatherCode = finiteNumber(current['weather_code']);
     const windSpeed = finiteNumber(current['wind_speed_10m']);
+    const isDayRaw = current['is_day'];
     if (
       time === undefined ||
       temperature === undefined ||
       weatherCode === undefined ||
-      windSpeed === undefined
+      windSpeed === undefined ||
+      (isDayRaw !== 0 && isDayRaw !== 1)
     ) {
       return null;
     }
@@ -210,7 +212,7 @@ export function parseWeather(
       temperature,
       weatherCode,
       windSpeed,
-      isDay: current['is_day'] === 1,
+      isDay: isDayRaw === 1,
     };
   });
 }

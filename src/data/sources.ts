@@ -437,88 +437,93 @@ async function fetchSports(): Promise<PulseEvent[]> {
 /* Registry                                                                    */
 /* -------------------------------------------------------------------------- */
 
-export const SOURCES: readonly SourceDefinition[] = [
-  {
+export const SOURCE_COLORS: Record<SourceId, string> = {
+  earthquake: 'var(--src-earthquake)',
+  news: 'var(--src-news)',
+  space: 'var(--src-space)',
+  weather: 'var(--src-weather)',
+  crypto: 'var(--src-crypto)',
+  sports: 'var(--src-sports)',
+};
+
+const SOURCE_BY_ID: Record<SourceId, SourceDefinition> = {
+  earthquake: {
     id: 'earthquake',
     label: 'Earthquakes',
     short: 'Quakes',
     kind: 'event',
     icon: 'activity',
-    color: 'var(--src-earthquake)',
+    color: SOURCE_COLORS.earthquake,
     blurb: 'USGS seismic events from the last 24 hours.',
     interval: 60_000,
     docs: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php',
     fetch: fetchEarthquakes,
   },
-  {
+  news: {
     id: 'news',
     label: 'World news',
     short: 'News',
     kind: 'event',
     icon: 'feed',
-    color: 'var(--src-news)',
+    color: SOURCE_COLORS.news,
     blurb: 'Headlines from Google News via the ok.surf feed.',
     interval: 300_000,
     docs: 'https://ok.surf/',
     fetch: fetchNews,
   },
-  {
+  space: {
     id: 'space',
     label: 'Orbital',
     short: 'Orbit',
     kind: 'signal',
     icon: 'orbit',
-    color: 'var(--src-space)',
+    color: SOURCE_COLORS.space,
     blurb: 'Live position, altitude and velocity of the ISS.',
     interval: 10_000,
     docs: 'https://wheretheiss.at/',
     fetch: fetchSpace,
   },
-  {
+  weather: {
     id: 'weather',
     label: 'Weather',
     short: 'Weather',
     kind: 'signal',
     icon: 'cloud',
-    color: 'var(--src-weather)',
+    color: SOURCE_COLORS.weather,
     blurb: 'Current conditions across six monitored cities.',
     interval: 600_000,
     docs: 'https://open-meteo.com/',
     fetch: fetchWeather,
   },
-  {
+  crypto: {
     id: 'crypto',
     label: 'Markets',
     short: 'Markets',
     kind: 'signal',
     icon: 'coin',
-    color: 'var(--src-crypto)',
+    color: SOURCE_COLORS.crypto,
     blurb: '24-hour price action from Binance public market data.',
     interval: 20_000,
     docs: 'https://binance-docs.github.io/apidocs/spot/en/',
     fetch: fetchCrypto,
   },
-  {
+  sports: {
     id: 'sports',
     label: 'Fixtures',
     short: 'Sports',
     kind: 'event',
     icon: 'trophy',
-    color: 'var(--src-sports)',
+    color: SOURCE_COLORS.sports,
     blurb: "Today's football fixtures from TheSportsDB.",
     interval: 900_000,
     docs: 'https://www.thesportsdb.com/free_sports_api',
     fetch: fetchSports,
   },
-];
+};
 
-export const SOURCE_BY_ID = Object.fromEntries(
-  SOURCES.map((source) => [source.id, source])
-) as Record<SourceId, SourceDefinition>;
+export const SOURCES: readonly SourceDefinition[] = Object.values(SOURCE_BY_ID);
 
-export const SOURCE_COLORS = Object.fromEntries(
-  SOURCES.map((source) => [source.id, source.color])
-) as Record<SourceId, string>;
+export { SOURCE_BY_ID };
 
 export function findSource(id: string): SourceDefinition | undefined {
   return SOURCES.find((source) => source.id === id);

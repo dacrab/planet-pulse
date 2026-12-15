@@ -78,6 +78,16 @@ export default function Intelligence() {
     return best;
   });
 
+  const quakeSummary = createMemo(() => {
+    const range = quakeRange();
+    return range
+      ? {
+          value: `M${range.magnitude.toFixed(1)}`,
+          detail: `${Math.round(range.distance).toLocaleString()} km from ${range.city} · ${timeAgoLabel(range.timestamp, pulse.now())}`,
+        }
+      : { value: '—', detail: 'Waiting for seismic data' };
+  });
+
   const marketRange = createMemo(() => {
     const coins = pulse
       .events()
@@ -118,6 +128,16 @@ export default function Intelligence() {
     }
 
     return best ? { ...best, altitude: station.value ?? 0 } : null;
+  });
+
+  const orbitSummary = createMemo(() => {
+    const range = orbitRange();
+    return range
+      ? {
+          value: `${Math.round(range.distance).toLocaleString()} km`,
+          detail: `${range.city} · ${Math.round(range.altitude)} km up`,
+        }
+      : { value: '—', detail: 'Waiting for orbital data' };
   });
 
   return (
@@ -240,12 +260,8 @@ export default function Intelligence() {
               icon="activity"
               color="var(--src-earthquake)"
               label="Nearest quake to a city"
-              value={quakeRange() ? `M${quakeRange()!.magnitude.toFixed(1)}` : '—'}
-              detail={
-                quakeRange()
-                  ? `${Math.round(quakeRange()!.distance).toLocaleString()} km from ${quakeRange()!.city} · ${timeAgoLabel(quakeRange()!.timestamp, pulse.now())}`
-                  : 'Waiting for seismic data'
-              }
+              value={quakeSummary().value}
+              detail={quakeSummary().detail}
             />
             <RangeRow
               icon="coin"
@@ -264,12 +280,8 @@ export default function Intelligence() {
               icon="orbit"
               color="var(--src-space)"
               label="ISS to nearest city"
-              value={orbitRange() ? `${Math.round(orbitRange()!.distance).toLocaleString()} km` : '—'}
-              detail={
-                orbitRange()
-                  ? `${orbitRange()!.city} · ${Math.round(orbitRange()!.altitude)} km up`
-                  : 'Waiting for orbital data'
-              }
+              value={orbitSummary().value}
+              detail={orbitSummary().detail}
             />
             <p class="border-t border-line/60 px-3 py-2 text-[9px] leading-relaxed text-faint">
               Raw distances, shown whether or not they cross a threshold.

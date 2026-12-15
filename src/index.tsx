@@ -4,7 +4,6 @@ import { inject } from '@vercel/analytics';
 import { injectSpeedInsights } from '@vercel/speed-insights';
 import App from './App';
 import './index.css';
-import './directives';
 
 inject();
 injectSpeedInsights();

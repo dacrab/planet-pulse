@@ -213,12 +213,15 @@ export function PulseProvider(props: { children: JSX.Element }) {
     document.documentElement.style.colorScheme = value;
   });
 
-  const runtimes = Object.fromEntries(
-    SOURCES.map((source) => [
-      source.id,
-      createSourceRuntime(source, { paused, visible, online }),
-    ])
-  ) as Record<SourceId, SourceRuntime>;
+  const runtimeOptions = { paused, visible, online };
+  const runtimes: Record<SourceId, SourceRuntime> = {
+    earthquake: createSourceRuntime(SOURCE_BY_ID.earthquake, runtimeOptions),
+    news: createSourceRuntime(SOURCE_BY_ID.news, runtimeOptions),
+    space: createSourceRuntime(SOURCE_BY_ID.space, runtimeOptions),
+    weather: createSourceRuntime(SOURCE_BY_ID.weather, runtimeOptions),
+    crypto: createSourceRuntime(SOURCE_BY_ID.crypto, runtimeOptions),
+    sports: createSourceRuntime(SOURCE_BY_ID.sports, runtimeOptions),
+  };
 
   const events = createMemo(() => {
     const all: PulseEvent[] = [];
@@ -312,11 +315,11 @@ export function PulseProvider(props: { children: JSX.Element }) {
     );
   });
 
-  const [searchParams, setSearchParams] = useSearchParams<{ event?: string }>();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const selectedEvent = createMemo(() => {
-    const id = searchParams.event;
-    return id ? eventById().get(id) ?? null : null;
+    const id = searchParams['event'];
+    return typeof id === 'string' ? eventById().get(id) ?? null : null;
   });
 
   const openEvent = (id: string) => {

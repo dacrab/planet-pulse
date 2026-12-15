@@ -11,6 +11,7 @@ import { Portal } from 'solid-js/web';
 import { A } from '@solidjs/router';
 import { usePulse } from '../stores/pulse';
 import { SOURCE_BY_ID, SOURCE_COLORS } from '../data/sources';
+import { hasLocation } from '../types';
 import { timeAgoLabel } from '../lib/format';
 import { Icon } from './Icon';
 import { Button, ScoreMeter, SourceTag } from './UI';
@@ -24,6 +25,12 @@ export function EventDrawer() {
   onCleanup(() => clearTimeout(copyTimer));
 
   const event = () => pulse.selectedEvent();
+
+  const coords = createMemo(() => {
+    const selected = event();
+    if (!selected || !hasLocation(selected)) return null;
+    return { lat: selected.lat, lon: selected.lon };
+  });
 
   const related = createMemo(() => {
     const selected = event();
@@ -167,27 +174,25 @@ export function EventDrawer() {
                   </div>
                 </Show>
 
-                <Show
-                  when={
-                    selected().lat !== undefined && selected().lon !== undefined
-                  }
-                >
-                  <a
-                    href={`https://www.openstreetmap.org/?mlat=${selected().lat}&mlon=${
-                      selected().lon
-                    }#map=5/${selected().lat}/${selected().lon}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="focus-ring mt-4 flex items-center gap-2 rounded border border-line px-3 py-2.5 text-[11px] text-muted transition-colors hover:border-line-strong hover:text-ink"
-                  >
-                    <Icon name="map-pin" size={14} class="text-accent" />
-                    <span class="font-mono tabular-nums">
-                      {selected().lat!.toFixed(3)}, {selected().lon!.toFixed(3)}
-                    </span>
-                    <span class="ml-auto font-mono text-[9px] uppercase tracking-wider text-faint">
-                      open map
-                    </span>
-                  </a>
+                <Show when={coords()}>
+                  {(location) => (
+                    <a
+                      href={`https://www.openstreetmap.org/?mlat=${location().lat}&mlon=${
+                        location().lon
+                      }#map=5/${location().lat}/${location().lon}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="focus-ring mt-4 flex items-center gap-2 rounded border border-line px-3 py-2.5 text-[11px] text-muted transition-colors hover:border-line-strong hover:text-ink"
+                    >
+                      <Icon name="map-pin" size={14} class="text-accent" />
+                      <span class="font-mono tabular-nums">
+                        {location().lat.toFixed(3)}, {location().lon.toFixed(3)}
+                      </span>
+                      <span class="ml-auto font-mono text-[9px] uppercase tracking-wider text-faint">
+                        open map
+                      </span>
+                    </a>
+                  )}
                 </Show>
 
                 <div class="mt-5 flex flex-wrap items-center gap-2">

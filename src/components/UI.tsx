@@ -89,8 +89,13 @@ const BUTTON_SIZES: Record<ButtonSize, string> = {
   icon: 'h-9 w-9 rounded',
 };
 
+const BUTTON_DEFAULTS: { variant: ButtonVariant; size: ButtonSize } = {
+  variant: 'outline',
+  size: 'md',
+};
+
 export function Button(props: ButtonProps) {
-  const merged = mergeProps({ variant: 'outline' as const, size: 'md' as const }, props);
+  const merged = mergeProps(BUTTON_DEFAULTS, props);
   const [local, rest] = splitProps(merged, ['variant', 'size', 'class', 'children']);
 
   return (

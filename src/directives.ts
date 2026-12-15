@@ -31,12 +31,3 @@ export function reveal(el: HTMLElement) {
   observer.observe(el);
   onCleanup(() => observer.disconnect());
 }
-
-declare module 'solid-js' {
-  namespace JSX {
-    interface Directives {
-      focus: boolean;
-      reveal: boolean;
-    }
-  }
-}

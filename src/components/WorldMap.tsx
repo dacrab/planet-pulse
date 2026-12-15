@@ -16,7 +16,7 @@ import {
   projectLon,
 } from '../data/world';
 import { clamp, timeAgoLabel } from '../lib/format';
-import type { PulseEvent } from '../types';
+import { hasLocation, type PulseEvent } from '../types';
 import { CitySheet } from './CitySheet';
 import { Icon } from './Icon';
 import { SourceTag } from './UI';
@@ -76,12 +76,8 @@ export function WorldMap() {
   const quakes = createMemo(() =>
     pulse
       .events()
-      .filter(
-        (event) =>
-          event.source === 'earthquake' &&
-          event.lat !== undefined &&
-          event.lon !== undefined
-      )
+      .filter((event) => event.source === 'earthquake')
+      .filter(hasLocation)
       .sort((a, b) => b.score - a.score)
       .slice(0, 60)
   );
@@ -95,7 +91,10 @@ export function WorldMap() {
   });
 
   const iss = createMemo(() =>
-    pulse.events().find((event) => event.source === 'space')
+    pulse
+      .events()
+      .filter((event) => event.source === 'space')
+      .find(hasLocation)
   );
 
   const trailPath = createMemo(() => {
@@ -113,9 +112,7 @@ export function WorldMap() {
 
   const selectedGeo = createMemo(() => {
     const event = pulse.selectedEvent();
-    return event && event.lat !== undefined && event.lon !== undefined
-      ? event
-      : null;
+    return event && hasLocation(event) ? event : null;
   });
 
   const fit = () => {
@@ -333,17 +330,18 @@ export function WorldMap() {
   }
 
   onMount(() => {
-    if (!mapRef) return;
+    const map = mapRef;
+    if (!map) return;
 
     const updateSize = () =>
       setMapSize({
-        width: mapRef!.clientWidth,
-        height: mapRef!.clientHeight,
+        width: map.clientWidth,
+        height: map.clientHeight,
       });
     updateSize();
 
     const observer = new ResizeObserver(updateSize);
-    observer.observe(mapRef);
+    observer.observe(map);
 
     const onWheel = (event: WheelEvent) => {
       if (Math.abs(event.deltaY) < 1) return;
@@ -355,11 +353,11 @@ export function WorldMap() {
       );
     };
 
-    mapRef.addEventListener('wheel', onWheel, { passive: false });
+    map.addEventListener('wheel', onWheel, { passive: false });
 
     onCleanup(() => {
       observer.disconnect();
-      mapRef?.removeEventListener('wheel', onWheel);
+      map.removeEventListener('wheel', onWheel);
       stopListening();
     });
   });
@@ -526,8 +524,8 @@ export function WorldMap() {
 
               <For each={quakes()}>
                 {(event) => {
-                  const x = projectLon(event.lon!);
-                  const y = projectLat(event.lat!);
+                  const x = projectLon(event.lon);
+                  const y = projectLat(event.lat);
                   const radius = 2.4 + Math.min(event.value ?? 0, 7) * 1.15;
 
                   return (
@@ -547,7 +545,7 @@ export function WorldMap() {
                         }
                       }}
                       onMouseEnter={() =>
-                        showHover(event, event.lat!, event.lon!)
+                        showHover(event, event.lat, event.lon)
                       }
                       onMouseLeave={() => setHover(null)}
                     >
@@ -594,6 +592,10 @@ export function WorldMap() {
               <For each={CITIES}>
                 {(city) => {
                   const event = () => weatherByCity().get(city.name);
+                  const temperature = () => {
+                    const value = event()?.value;
+                    return value === undefined ? null : `${Math.round(value)}°`;
+                  };
                   const x = () => projectLon(city.lon);
                   const y = () => projectLat(city.lat);
                   const labelX = () =>
@@ -619,9 +621,10 @@ export function WorldMap() {
                           openCity(city);
                         }
                       }}
-                      onMouseEnter={() =>
-                        event() && showHover(event()!, city.lat, city.lon)
-                      }
+                      onMouseEnter={() => {
+                        const current = event();
+                        if (current) showHover(current, city.lat, city.lon);
+                      }}
                       onMouseLeave={() => setHover(null)}
                     >
                       <circle
@@ -648,9 +651,9 @@ export function WorldMap() {
                         style={{ 'font-size': `${7.5 / zoom()}px` }}
                       >
                         {city.name}
-                        <Show when={event()?.value !== undefined}>
+                        <Show when={temperature()}>
                           {' '}
-                          {Math.round(event()!.value!)}°
+                          {temperature()}
                         </Show>
                       </text>
                     </g>
@@ -660,8 +663,8 @@ export function WorldMap() {
 
               <Show when={iss()}>
                 {(station) => {
-                  const x = () => projectLon(station().lon!);
-                  const y = () => projectLat(station().lat!);
+                  const x = () => projectLon(station().lon);
+                  const y = () => projectLat(station().lat);
                   const size = () => 11 / zoom();
                   return (
                     <g
@@ -680,7 +683,7 @@ export function WorldMap() {
                         }
                       }}
                       onMouseEnter={() =>
-                        showHover(station(), station().lat!, station().lon!)
+                        showHover(station(), station().lat, station().lon)
                       }
                       onMouseLeave={() => setHover(null)}
                     >
@@ -747,8 +750,8 @@ export function WorldMap() {
               <Show when={selectedGeo()}>
                 {(event) => (
                   <circle
-                    cx={projectLon(event().lon!)}
-                    cy={projectLat(event().lat!)}
+                    cx={projectLon(event().lon)}
+                    cy={projectLat(event().lat)}
                     r={15 / zoom()}
                     fill="none"
                     stroke="var(--accent)"

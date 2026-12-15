@@ -11,12 +11,13 @@ import { Panel } from '../components/UI';
 
 export default function Feed() {
   const pulse = usePulse();
-  const [params] = useSearchParams<{ source?: string; q?: string }>();
+  const [params] = useSearchParams();
 
   onMount(() => {
-    const sourceParam = params.source;
+    const sourceParam = params['source'];
     const source = typeof sourceParam === 'string' ? findSource(sourceParam)?.id ?? null : null;
-    const query = typeof params.q === 'string' ? params.q.trim() : '';
+    const queryParam = params['q'];
+    const query = typeof queryParam === 'string' ? queryParam.trim() : '';
 
     if (!source && !query) return;
 

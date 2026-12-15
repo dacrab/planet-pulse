@@ -135,3 +135,9 @@ export interface TrailPoint {
   lon: number;
   timestamp: number;
 }
+
+export type LocatedPulseEvent = PulseEvent & { lat: number; lon: number };
+
+export function hasLocation(event: PulseEvent): event is LocatedPulseEvent {
+  return event.lat !== undefined && event.lon !== undefined;
+}

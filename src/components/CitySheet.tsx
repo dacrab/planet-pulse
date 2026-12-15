@@ -13,7 +13,7 @@ import type { City } from '../data/sources';
 import { haversineKm } from '../lib/analysis';
 import { round, timeAgoLabel } from '../lib/format';
 import { weatherIcon } from '../lib/weather';
-import type { PulseEvent } from '../types';
+import { hasLocation, type PulseEvent } from '../types';
 import { Icon } from './Icon';
 import { Button, SourceTag } from './UI';
 
@@ -52,19 +52,15 @@ export function CitySheet(props: {
   const nearestQuake = createMemo(() => {
     const located = pulse
       .events()
-      .filter(
-        (event) =>
-          event.source === 'earthquake' &&
-          event.lat !== undefined &&
-          event.lon !== undefined
-      )
+      .filter((event) => event.source === 'earthquake')
+      .filter(hasLocation)
       .map((event) => ({
         event,
         distance: haversineKm(
           props.city.lat,
           props.city.lon,
-          event.lat!,
-          event.lon!
+          event.lat,
+          event.lon
         ),
       }))
       .sort((a, b) => a.distance - b.distance);
@@ -82,6 +78,11 @@ export function CitySheet(props: {
       return null;
     }
     return haversineKm(props.city.lat, props.city.lon, event.lat, event.lon);
+  });
+
+  const stationDistanceLabel = createMemo(() => {
+    const km = stationDistance();
+    return km === null ? null : `${kmLabel(km)} away`;
   });
 
   const aliases = createMemo(() => [
@@ -316,10 +317,10 @@ export function CitySheet(props: {
                       <SourceTag source="space" />
                       <span class="font-mono text-[9px] tabular-nums uppercase tracking-wider text-faint">
                         <Show
-                          when={stationDistance() !== null}
+                          when={stationDistanceLabel()}
                           fallback="position pending"
                         >
-                          {kmLabel(stationDistance()!)} away
+                          {stationDistanceLabel()}
                         </Show>
                       </span>
                     </div>
