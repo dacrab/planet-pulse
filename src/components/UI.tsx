@@ -15,7 +15,7 @@ import { Icon } from './Icon';
 /* Panel                                                                       */
 /* -------------------------------------------------------------------------- */
 
-export interface PanelProps {
+interface PanelProps {
   title?: string;
   eyebrow?: string;
   action?: JSX.Element;
@@ -67,10 +67,10 @@ export function Panel(props: PanelProps) {
 /* Button                                                                      */
 /* -------------------------------------------------------------------------- */
 
-type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'subtle' | 'danger';
+type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'subtle';
 type ButtonSize = 'sm' | 'md' | 'icon';
 
-export interface ButtonProps extends JSX.ButtonHTMLAttributes<HTMLButtonElement> {
+interface ButtonProps extends JSX.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
 }
@@ -81,7 +81,6 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
     'border border-line-strong bg-transparent text-ink hover:bg-panel-2 hover:border-line-strong',
   ghost: 'text-muted hover:text-ink hover:bg-panel-2',
   subtle: 'bg-panel-2 text-ink hover:bg-line/60',
-  danger: 'text-danger hover:bg-danger/10',
 };
 
 const BUTTON_SIZES: Record<ButtonSize, string> = {
@@ -91,7 +90,7 @@ const BUTTON_SIZES: Record<ButtonSize, string> = {
 };
 
 export function Button(props: ButtonProps) {
-  const merged = mergeProps({ variant: 'outline' as ButtonVariant, size: 'md' as ButtonSize }, props);
+  const merged = mergeProps({ variant: 'outline' as const, size: 'md' as const }, props);
   const [local, rest] = splitProps(merged, ['variant', 'size', 'class', 'children']);
 
   return (
@@ -123,15 +122,15 @@ export function SourceDot(props: { source: SourceId; size?: number; class?: stri
   );
 }
 
-export function SourceTag(props: { source: SourceId; label?: string; class?: string }) {
+export function SourceTag(props: { source: SourceId }) {
   const source = () => SOURCE_BY_ID[props.source];
   return (
     <span
-      class={`inline-flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.08em] ${props.class ?? ''}`}
+      class="inline-flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.08em]"
       style={{ color: SOURCE_COLORS[props.source] }}
     >
       <SourceDot source={props.source} size={5} />
-      {props.label ?? source().short}
+      {source().short}
     </span>
   );
 }
@@ -144,7 +143,6 @@ export function Sparkline(props: {
   values: number[];
   color?: string;
   class?: string;
-  height?: number;
 }) {
   const points = createMemo(() => {
     const values = props.values;
@@ -198,7 +196,6 @@ export function ScoreMeter(props: {
   value: number;
   color?: string;
   class?: string;
-  showValue?: boolean;
 }) {
   return (
     <div class={`flex items-center gap-2 ${props.class ?? ''}`}>
@@ -217,11 +214,6 @@ export function ScoreMeter(props: {
           }}
         />
       </div>
-      <Show when={props.showValue}>
-        <span class="w-6 text-right font-mono text-[10px] tabular-nums text-faint">
-          {Math.round(clamp(props.value, 0, 100))}
-        </span>
-      </Show>
     </div>
   );
 }
@@ -248,6 +240,15 @@ export function EmptyState(props: {
         </p>
       </div>
       {props.action}
+    </div>
+  );
+}
+
+export function MiniStat(props: { value: string | number; label: string }) {
+  return (
+    <div>
+      <p class="display text-2xl leading-none text-ink">{props.value}</p>
+      <p class="eyebrow mt-1 text-[8px] text-faint">{props.label}</p>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { usePulse } from '../stores/pulse';
 import { SOURCES } from '../data/sources';
 import { intervalLabel, timeAgoLabel } from '../lib/format';
 import { Icon } from '../components/Icon';
-import { Button, Panel, Sparkline } from '../components/UI';
+import { Button, MiniStat, Panel, Sparkline } from '../components/UI';
 import { SourceStatusPill } from '../components/SourceStatusPill';
 import { reveal } from '../directives';
 
@@ -197,15 +197,6 @@ export default function Sources() {
         </div>
       </Panel>
     </>
-  );
-}
-
-function MiniStat(props: { value: string | number; label: string }) {
-  return (
-    <div>
-      <p class="display text-2xl leading-none text-ink">{props.value}</p>
-      <p class="eyebrow mt-1 text-[8px] text-faint">{props.label}</p>
-    </div>
   );
 }
 

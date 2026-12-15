@@ -4,12 +4,13 @@ import { usePulse } from '../stores/pulse';
 import { CITIES } from '../data/sources';
 import { haversineKm } from '../lib/analysis';
 import { percent, timeAgoLabel } from '../lib/format';
-import type { IconName, SourceId } from '../types';
+import type { IconName, PulseEvent, SourceId } from '../types';
 import { AlertCard } from '../components/AlertCard';
 import { Icon } from '../components/Icon';
 import {
   Button,
   EmptyState,
+  MiniStat,
   Panel,
   SourceTag,
 } from '../components/UI';
@@ -78,17 +79,20 @@ export default function Intelligence() {
   });
 
   const marketRange = createMemo(() => {
-    const coins = pulse.events().filter(
-      (event) => event.source === 'crypto' && event.delta !== undefined
-    );
-    const movers = coins.filter((event) => Math.abs(event.delta!) >= 4);
-    const leader = coins.reduce<typeof coins[number] | null>(
+    const coins = pulse
+      .events()
+      .filter(
+        (event): event is PulseEvent & { delta: number } =>
+          event.source === 'crypto' && event.delta !== undefined
+      );
+    const movers = coins.filter((event) => Math.abs(event.delta) >= 4);
+    const leader = coins.reduce<PulseEvent | null>(
       (best, event) =>
-        !best || Math.abs(event.delta!) > Math.abs(best.delta!) ? event : best,
+        !best || Math.abs(event.delta) > Math.abs(best.delta ?? 0) ? event : best,
       null
     );
     const average = movers.length
-      ? movers.reduce((sum, event) => sum + Math.abs(event.delta!), 0) / movers.length
+      ? movers.reduce((sum, event) => sum + Math.abs(event.delta), 0) / movers.length
       : 0;
 
     return { total: coins.length, movers: movers.length, average, leader };
@@ -349,15 +353,6 @@ export default function Intelligence() {
         </aside>
       </div>
     </>
-  );
-}
-
-function MiniStat(props: { value: string | number; label: string }) {
-  return (
-    <div>
-      <p class="display text-2xl leading-none text-ink">{props.value}</p>
-      <p class="eyebrow mt-1 text-[8px] text-faint">{props.label}</p>
-    </div>
   );
 }
 

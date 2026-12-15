@@ -12,6 +12,14 @@ import {
   price,
   round,
 } from '../lib/format';
+import {
+  parseBinanceTickers,
+  parseEarthquakes,
+  parseIss,
+  parseNewsFeed,
+  parseSports,
+  parseWeather,
+} from './parsers';
 
 export interface SourceDefinition extends SourceMeta {
   color: string;
@@ -36,7 +44,7 @@ export const CITIES: City[] = [
 const makeSearch = (...parts: Array<string | number | undefined>) =>
   parts.filter(Boolean).join(' ').toLowerCase();
 
-async function fetchJson<T>(url: string, timeout = 12_000): Promise<T> {
+async function fetchJson(url: string, timeout = 12_000): Promise<unknown> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeout);
 
@@ -48,7 +56,8 @@ async function fetchJson<T>(url: string, timeout = 12_000): Promise<T> {
     if (!response.ok) {
       throw new Error(`${response.status} ${response.statusText}`);
     }
-    return (await response.json()) as T;
+    const payload: unknown = await response.json();
+    return payload;
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
       throw new Error('Request timed out');
@@ -63,41 +72,28 @@ async function fetchJson<T>(url: string, timeout = 12_000): Promise<T> {
 /* Earthquakes — USGS                                                          */
 /* -------------------------------------------------------------------------- */
 
-interface QuakeFeature {
-  id: string;
-  properties: {
-    mag: number | null;
-    place: string | null;
-    time: number;
-    url?: string;
-  };
-  geometry: { coordinates: [number, number, number] };
-}
-
 async function fetchEarthquakes(): Promise<PulseEvent[]> {
-  const data = await fetchJson<{ features: QuakeFeature[] }>(
-    'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson'
+  const data = parseEarthquakes(
+    await fetchJson(
+      'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_day.geojson'
+    )
   );
   const cutoff = Date.now() - 24 * 3_600_000;
 
-  return data.features
-    .filter(
-      (feature) =>
-        feature.properties.mag !== null && feature.properties.time >= cutoff
-    )
-    .map((feature) => {
-      const { mag, place, time, url } = feature.properties;
-      const [lon, lat, depth] = feature.geometry.coordinates;
-      const magnitude = mag ?? 0;
-      const label = place ?? 'Unknown region';
+  return data
+    .filter((quake) => quake.magnitude !== null && quake.time >= cutoff)
+    .map((quake) => {
+      const { id, time, url, lat, lon, depth } = quake;
+      const magnitude = quake.magnitude ?? 0;
+      const label = quake.place ?? 'Unknown region';
 
       return {
-        id: `quake:${feature.id}`,
+        id: `quake:${id}`,
         source: 'earthquake',
         timestamp: time,
         title: `M${magnitude.toFixed(1)} · ${label}`,
         subtitle: `${round(depth)} km deep · ${round(lat)}, ${round(lon)}`,
-        href: url ?? `https://earthquake.usgs.gov/earthquakes/eventpage/${feature.id}`,
+        href: url ?? `https://earthquake.usgs.gov/earthquakes/eventpage/${id}`,
         lat,
         lon,
         place: label,
@@ -124,15 +120,6 @@ async function fetchEarthquakes(): Promise<PulseEvent[]> {
 /* News — ok.surf / Google News                                                */
 /* -------------------------------------------------------------------------- */
 
-interface NewsItem {
-  title?: string;
-  link?: string;
-  source?: string;
-  og?: string;
-}
-
-type NewsFeed = Record<string, NewsItem[]>;
-
 const SECTION_SCORES: Record<string, number> = {
   World: 48,
   US: 43,
@@ -145,30 +132,29 @@ const SECTION_SCORES: Record<string, number> = {
 };
 
 async function fetchNews(): Promise<PulseEvent[]> {
-  const data = await fetchJson<NewsFeed>('https://ok.surf/api/v1/cors/news-feed');
+  const data = parseNewsFeed(
+    await fetchJson('https://ok.surf/api/v1/cors/news-feed')
+  );
   const seen = new Set<string>();
   const events: PulseEvent[] = [];
   const timestamp = Date.now();
 
-  for (const [section, sectionItems] of Object.entries(data ?? {})) {
-    if (!Array.isArray(sectionItems)) continue;
-
+  for (const [section, sectionItems] of Object.entries(data)) {
     for (const item of sectionItems) {
-      if (!item.title || seen.has(item.title)) continue;
+      if (seen.has(item.title)) continue;
       seen.add(item.title);
 
       const source = item.source ?? 'Google News';
+      const image =
+        item.og && item.og.startsWith('http') ? item.og : undefined;
       events.push({
         id: `news:${events.length}:${item.title.slice(0, 24)}`,
         source: 'news',
         timestamp,
         title: item.title,
         subtitle: `${source} · ${section}`,
-        href: item.link,
-        image:
-          typeof item.og === 'string' && item.og.startsWith('http')
-            ? item.og
-            : undefined,
+        ...(item.link !== undefined ? { href: item.link } : {}),
+        ...(image !== undefined ? { image } : {}),
         score: SECTION_SCORES[section] ?? 32,
         tags: ['headline', section.toLowerCase(), source.toLowerCase()],
         metrics: [
@@ -190,19 +176,9 @@ async function fetchNews(): Promise<PulseEvent[]> {
 /* Space — Where the ISS at?                                                   */
 /* -------------------------------------------------------------------------- */
 
-interface IssResponse {
-  latitude: number;
-  longitude: number;
-  altitude: number;
-  velocity: number;
-  visibility: string;
-  footprint: number;
-  timestamp: number;
-}
-
 async function fetchSpace(): Promise<PulseEvent[]> {
-  const data = await fetchJson<IssResponse>(
-    'https://api.wheretheiss.at/v1/satellites/25544'
+  const data = parseIss(
+    await fetchJson('https://api.wheretheiss.at/v1/satellites/25544')
   );
   const altitude = Math.round(data.altitude);
   const velocity = Math.round(data.velocity);
@@ -239,19 +215,6 @@ async function fetchSpace(): Promise<PulseEvent[]> {
 /* -------------------------------------------------------------------------- */
 /* Weather — Open-Meteo                                                        */
 /* -------------------------------------------------------------------------- */
-
-interface WeatherResponse {
-  latitude: number;
-  longitude: number;
-  timezone: string;
-  current?: {
-    time: string;
-    temperature_2m: number;
-    weather_code: number;
-    wind_speed_10m: number;
-    is_day: number;
-  };
-}
 
 const WMO: Record<number, string> = {
   0: 'Clear',
@@ -295,48 +258,49 @@ const conditionScore = (code: number, temperature: number) => {
 async function fetchWeather(): Promise<PulseEvent[]> {
   const latitudes = CITIES.map((city) => city.lat).join(',');
   const longitudes = CITIES.map((city) => city.lon).join(',');
-  const data = await fetchJson<WeatherResponse[]>(
-    `https://api.open-meteo.com/v1/forecast?latitude=${latitudes}&longitude=${longitudes}&current=temperature_2m,weather_code,wind_speed_10m,is_day&timezone=auto`
+  const currents = parseWeather(
+    await fetchJson(
+      `https://api.open-meteo.com/v1/forecast?latitude=${latitudes}&longitude=${longitudes}&current=temperature_2m,weather_code,wind_speed_10m,is_day&timezone=auto`
+    )
   );
   const timestamp = Date.now();
 
-  return (Array.isArray(data) ? data : [data])
-    .map((entry, index): PulseEvent | null => {
+  return currents
+    .map((current, index): PulseEvent | null => {
       const city = CITIES[index];
-      const current = entry.current;
       if (!city || !current) return null;
 
-      const condition = conditionLabel(current.weather_code);
-      const isDay = current.is_day === 1;
+      const condition = conditionLabel(current.weatherCode);
+      const isDay = current.isDay;
 
       return {
         id: `weather:${city.name}`,
         source: 'weather',
         timestamp,
-        title: `${city.name} · ${Math.round(current.temperature_2m)}°`,
-        subtitle: `${condition} · ${Math.round(current.wind_speed_10m)} km/h wind`,
+        title: `${city.name} · ${Math.round(current.temperature)}°`,
+        subtitle: `${condition} · ${Math.round(current.windSpeed)} km/h wind`,
         href: 'https://open-meteo.com/',
         lat: city.lat,
         lon: city.lon,
         place: city.name,
-        score: conditionScore(current.weather_code, current.temperature_2m),
-        value: current.temperature_2m,
+        score: conditionScore(current.weatherCode, current.temperature),
+        value: current.temperature,
         unit: '°C',
         tags: [
           condition.toLowerCase(),
           isDay ? 'day' : 'night',
-          current.weather_code >= 61 ? 'wet' : 'dry',
+          current.weatherCode >= 61 ? 'wet' : 'dry',
         ],
         metrics: [
-          { label: 'Temperature', value: `${current.temperature_2m.toFixed(1)}°C` },
+          { label: 'Temperature', value: `${current.temperature.toFixed(1)}°C` },
           { label: 'Conditions', value: condition },
-          { label: 'Wind', value: `${Math.round(current.wind_speed_10m)} km/h` },
+          { label: 'Wind', value: `${Math.round(current.windSpeed)} km/h` },
           { label: 'Local time', value: current.time.replace('T', ' ') },
         ],
         search: makeSearch(
           city.name,
           condition,
-          `temperature ${Math.round(current.temperature_2m)}`,
+          `temperature ${Math.round(current.temperature)}`,
           'weather'
         ),
       } satisfies PulseEvent;
@@ -367,21 +331,14 @@ const COINS: Array<{ symbol: string; name: string }> = [
   { symbol: 'ATOMUSDT', name: 'Cosmos' },
 ];
 
-interface BinanceTicker {
-  symbol: string;
-  lastPrice: string;
-  priceChangePercent: string;
-  highPrice: string;
-  lowPrice: string;
-  quoteVolume: string;
-}
-
 async function fetchCrypto(): Promise<PulseEvent[]> {
   const symbols = COINS.map((coin) => coin.symbol);
-  const data = await fetchJson<BinanceTicker[]>(
-    `https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${encodeURIComponent(
-      JSON.stringify(symbols)
-    )}`
+  const data = parseBinanceTickers(
+    await fetchJson(
+      `https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${encodeURIComponent(
+        JSON.stringify(symbols)
+      )}`
+    )
   );
   const timestamp = Date.now();
   const names = new Map(COINS.map((coin) => [coin.symbol, coin.name]));
@@ -390,11 +347,9 @@ async function fetchCrypto(): Promise<PulseEvent[]> {
     .map((ticker): PulseEvent | null => {
       const symbol = ticker.symbol.replace('USDT', '');
       const name = names.get(ticker.symbol) ?? symbol;
-      const lastPrice = Number(ticker.lastPrice);
-      const change = Number(ticker.priceChangePercent);
-      if (!Number.isFinite(lastPrice) || lastPrice <= 0 || !Number.isFinite(change)) {
-        return null;
-      }
+      const lastPrice = ticker.lastPrice;
+      const change = ticker.priceChangePercent;
+      if (lastPrice <= 0) return null;
 
       const metrics: EventMetric[] = [
         { label: 'Price', value: `$${price(lastPrice)}` },
@@ -403,9 +358,9 @@ async function fetchCrypto(): Promise<PulseEvent[]> {
           value: percent(change),
           tone: change >= 0 ? 'up' : 'down',
         },
-        { label: '24h high', value: `$${price(Number(ticker.highPrice))}` },
-        { label: '24h low', value: `$${price(Number(ticker.lowPrice))}` },
-        { label: 'Volume', value: `$${compactNumber(Number(ticker.quoteVolume))}` },
+        { label: '24h high', value: `$${price(ticker.highPrice)}` },
+        { label: '24h low', value: `$${price(ticker.lowPrice)}` },
+        { label: 'Volume', value: `$${compactNumber(ticker.quoteVolume)}` },
       ];
 
       return {
@@ -434,53 +389,43 @@ async function fetchCrypto(): Promise<PulseEvent[]> {
 /* Sports — TheSportsDB                                                        */
 /* -------------------------------------------------------------------------- */
 
-interface SportsItem {
-  idEvent: string;
-  strEvent: string;
-  strHomeTeam?: string;
-  strAwayTeam?: string;
-  strLeague?: string;
-  strTimestamp?: string;
-  strVenue?: string;
-  intRound?: string;
-}
-
 async function fetchSports(): Promise<PulseEvent[]> {
   const today = new Date().toISOString().slice(0, 10);
-  const data = await fetchJson<{ events?: SportsItem[] | null }>(
-    `https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=${today}&s=Soccer`
+  const data = parseSports(
+    await fetchJson(
+      `https://www.thesportsdb.com/api/v1/json/123/eventsday.php?d=${today}&s=Soccer`
+    )
   );
   const now = Date.now();
 
-  return (data.events ?? [])
+  return data
     .map((item): PulseEvent | null => {
-      if (!item.strEvent) return null;
-      const timestamp = item.strTimestamp
-        ? Date.parse(`${item.strTimestamp}Z`)
+      const timestamp = item.timestamp
+        ? Date.parse(`${item.timestamp}Z`)
         : Number.NaN;
       if (!Number.isFinite(timestamp)) return null;
 
-      const home = item.strHomeTeam ?? 'Home';
-      const away = item.strAwayTeam ?? 'Away';
-      const league = item.strLeague ?? 'Football';
+      const home = item.homeTeam ?? 'Home';
+      const away = item.awayTeam ?? 'Away';
+      const league = item.league ?? 'Football';
 
       return {
-        id: `sports:${item.idEvent}`,
+        id: `sports:${item.id}`,
         source: 'sports',
         timestamp,
         title: `${home} vs ${away}`,
         subtitle: league,
-        href: `https://www.thesportsdb.com/event/${item.idEvent}`,
-        place: item.strVenue,
+        href: `https://www.thesportsdb.com/event/${item.id}`,
+        ...(item.venue !== undefined ? { place: item.venue } : {}),
         score: 20,
         tags: ['fixture', league.toLowerCase()],
         metrics: [
           { label: 'Kickoff', value: kickoffTime(timestamp) },
           { label: 'League', value: league },
-          { label: 'Venue', value: item.strVenue ?? 'To be confirmed' },
-          { label: 'Round', value: item.intRound ?? '—' },
+          { label: 'Venue', value: item.venue ?? 'To be confirmed' },
+          { label: 'Round', value: item.round ?? '—' },
         ],
-        search: makeSearch(home, away, league, 'football soccer fixture', item.strVenue),
+        search: makeSearch(home, away, league, 'football soccer fixture', item.venue),
       } satisfies PulseEvent;
     })
     .filter((event): event is PulseEvent => event !== null)
@@ -574,3 +519,7 @@ export const SOURCE_BY_ID = Object.fromEntries(
 export const SOURCE_COLORS = Object.fromEntries(
   SOURCES.map((source) => [source.id, source.color])
 ) as Record<SourceId, string>;
+
+export function findSource(id: string): SourceDefinition | undefined {
+  return SOURCES.find((source) => source.id === id);
+}

@@ -3,28 +3,7 @@ import { A } from '@solidjs/router';
 import { usePulse } from '../stores/pulse';
 import { Icon } from './Icon';
 import { Panel } from './UI';
-import type { IconName, PulseEvent } from '../types';
-
-function weatherIcon(event: PulseEvent): IconName {
-  const condition = event.tags[0] ?? '';
-  if (condition.includes('storm') || condition.includes('thunder')) return 'storm';
-  if (condition.includes('snow')) return 'snow';
-  if (
-    condition.includes('rain') ||
-    condition.includes('drizzle') ||
-    condition.includes('shower')
-  ) {
-    return 'rain';
-  }
-  if (
-    condition.includes('cloud') ||
-    condition.includes('overcast') ||
-    condition.includes('fog')
-  ) {
-    return 'cloud';
-  }
-  return event.tags.includes('night') ? 'moon' : 'sun';
-}
+import { weatherIcon } from '../lib/weather';
 
 export function WeatherPanel() {
   const pulse = usePulse();

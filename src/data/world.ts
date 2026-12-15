@@ -3,8 +3,8 @@
 
 export const WORLD_WIDTH = 720;
 export const WORLD_HEIGHT = 360;
-export const WORLD_TOP_LAT = 84;
-export const WORLD_BOTTOM_LAT = -60;
+const WORLD_TOP_LAT = 84;
+const WORLD_BOTTOM_LAT = -60;
 
 export const projectLon = (lon: number) => ((lon + 180) / 360) * WORLD_WIDTH;
 

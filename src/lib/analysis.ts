@@ -42,11 +42,11 @@ export function detectCorrelations(
 ): Correlation[] {
   const correlations: Correlation[] = [];
   const cities = events.filter(
-    (event) =>
+    (event): event is PulseEvent & { lat: number; lon: number; place: string } =>
       event.source === 'weather' &&
       event.lat !== undefined &&
       event.lon !== undefined &&
-      event.place
+      Boolean(event.place)
   );
   const recent = events.filter(
     (event) => within(event, now, 2 * HOUR) && event.timestamp <= now + 5 * 60_000
@@ -57,7 +57,7 @@ export function detectCorrelations(
 
   // Seismic activity near a monitored city over the feed's 24-hour window.
   const quakes = day.filter(
-    (event) =>
+    (event): event is PulseEvent & { lat: number; lon: number } =>
       event.source === 'earthquake' &&
       (event.value ?? 0) >= 3.5 &&
       event.lat !== undefined &&
@@ -65,15 +65,10 @@ export function detectCorrelations(
   );
 
   for (const quake of quakes) {
-    let nearest: { city: PulseEvent; distance: number } | undefined;
+    let nearest: { city: PulseEvent & { lat: number; lon: number; place: string }; distance: number } | undefined;
 
     for (const city of cities) {
-      const distance = haversineKm(
-        quake.lat!,
-        quake.lon!,
-        city.lat!,
-        city.lon!
-      );
+      const distance = haversineKm(quake.lat, quake.lon, city.lat, city.lon);
       if (!nearest || distance < nearest.distance) {
         nearest = { city, distance };
       }
@@ -99,14 +94,16 @@ export function detectCorrelations(
   }
 
   // Broad volatility across the market feed.
-  const coins = recent.filter(
-    (event) => event.source === 'crypto' && event.delta !== undefined
+  const volatile = recent.filter(
+    (event): event is PulseEvent & { delta: number } =>
+      event.source === 'crypto' &&
+      event.delta !== undefined &&
+      Math.abs(event.delta) >= 4
   );
-  const volatile = coins.filter((event) => Math.abs(event.delta!) >= 4);
 
   if (volatile.length >= 4) {
     const average =
-      volatile.reduce((sum, event) => sum + Math.abs(event.delta!), 0) /
+      volatile.reduce((sum, event) => sum + Math.abs(event.delta), 0) /
       volatile.length;
     const significance = clamp(volatile.length * 7 + average * 5, 0, 99);
 
@@ -128,7 +125,7 @@ export function detectCorrelations(
   const iss = events.find((event) => event.source === 'space');
   if (iss?.lat !== undefined && iss.lon !== undefined) {
     for (const city of cities) {
-      const distance = haversineKm(iss.lat, iss.lon, city.lat!, city.lon!);
+      const distance = haversineKm(iss.lat, iss.lon, city.lat, city.lon);
       if (distance > 1_000) continue;
 
       correlations.push({
@@ -231,14 +228,15 @@ export function buildBrief(events: PulseEvent[], now: number): BriefItem[] {
     (event) => event.source === 'weather' && event.value !== undefined
   );
   const warmest = cities.reduce<PulseEvent | null>(
-    (best, event) => (!best || event.value! > best.value! ? event : best),
+    (best, event) =>
+      !best || (event.value ?? 0) > (best.value ?? 0) ? event : best,
     null
   );
 
   if (warmest) {
     items.push({
       label: 'Warmest city',
-      value: `${warmest.place} ${Math.round(warmest.value!)}°`,
+      value: `${warmest.place} ${Math.round(warmest.value ?? 0)}°`,
       detail: warmest.subtitle,
       source: 'weather',
     });

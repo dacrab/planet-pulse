@@ -2,8 +2,7 @@ import { onMount } from 'solid-js';
 import { useSearchParams } from '@solidjs/router';
 import { Meta, Title } from '@solidjs/meta';
 import { usePulse } from '../stores/pulse';
-import { SOURCES, SOURCE_BY_ID } from '../data/sources';
-import type { SourceId } from '../types';
+import { SOURCES, findSource } from '../data/sources';
 import { FilterBar } from '../components/FilterBar';
 import { PagedEventList } from '../components/PagedEventList';
 import { SourceMix } from '../components/SourceMix';
@@ -16,11 +15,7 @@ export default function Feed() {
 
   onMount(() => {
     const sourceParam = params.source;
-    const source =
-      typeof sourceParam === 'string' &&
-      SOURCE_BY_ID[sourceParam as SourceId]
-        ? (sourceParam as SourceId)
-        : null;
+    const source = typeof sourceParam === 'string' ? findSource(sourceParam)?.id ?? null : null;
     const query = typeof params.q === 'string' ? params.q.trim() : '';
 
     if (!source && !query) return;

@@ -53,7 +53,7 @@ interface SourceResult {
   latency: number;
 }
 
-export interface SourceRuntime {
+interface SourceRuntime {
   meta: SourceDefinition;
   events: Accessor<PulseEvent[]>;
   status: Accessor<SourceStatus>;
@@ -154,7 +154,7 @@ function createSourceRuntime(
   };
 }
 
-export interface PulseStore {
+interface PulseStore {
   sources: Record<SourceId, SourceRuntime>;
   events: Accessor<PulseEvent[]>;
   filters: Filters;
@@ -202,13 +202,14 @@ export function PulseProvider(props: { children: JSX.Element }) {
 
   const [theme, setTheme] = usePersistedSignal<Theme>(
     'pulse:theme',
-    prefersLight ? 'light' : 'dark'
+    prefersLight ? 'light' : 'dark',
+    (value): value is Theme => value === 'dark' || value === 'light'
   );
 
   createComputed(() => {
     if (typeof document === 'undefined') return;
     const value = theme();
-    document.documentElement.dataset.theme = value;
+    document.documentElement.dataset['theme'] = value;
     document.documentElement.style.colorScheme = value;
   });
 

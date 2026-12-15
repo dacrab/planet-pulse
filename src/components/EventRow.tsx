@@ -67,9 +67,9 @@ export function EventRow(props: {
 
 export function EventList(props: {
   events: PulseEvent[];
-  class?: string;
-  emptyTitle?: string;
-  emptyMessage?: string;
+  class?: string | undefined;
+  emptyTitle?: string | undefined;
+  emptyMessage?: string | undefined;
 }) {
   const pulse = usePulse();
   const isSelected = createSelector(() => pulse.selectedEvent()?.id ?? '');

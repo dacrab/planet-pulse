@@ -2,13 +2,17 @@ import { createEffect, createSignal, type Accessor, type Setter } from 'solid-js
 
 export function usePersistedSignal<T>(
   key: string,
-  fallback: T
+  fallback: T,
+  isValid: (value: unknown) => value is T
 ): [Accessor<T>, Setter<T>] {
   let initial = fallback;
 
   try {
     const raw = localStorage.getItem(key);
-    if (raw !== null) initial = JSON.parse(raw) as T;
+    if (raw !== null) {
+      const parsed: unknown = JSON.parse(raw);
+      if (isValid(parsed)) initial = parsed;
+    }
   } catch {
     // Private mode or malformed value — keep the fallback.
   }

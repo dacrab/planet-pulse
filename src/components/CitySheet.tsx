@@ -12,7 +12,8 @@ import { usePulse } from '../stores/pulse';
 import type { City } from '../data/sources';
 import { haversineKm } from '../lib/analysis';
 import { round, timeAgoLabel } from '../lib/format';
-import type { IconName, PulseEvent } from '../types';
+import { weatherIcon } from '../lib/weather';
+import type { PulseEvent } from '../types';
 import { Icon } from './Icon';
 import { Button, SourceTag } from './UI';
 
@@ -29,27 +30,6 @@ const normalize = (value: string) =>
 
 const kmLabel = (km: number) =>
   km < 10 ? `${km.toFixed(1)} km` : `${round(km)} km`;
-
-function weatherIcon(event: PulseEvent | null): IconName {
-  const condition = event?.tags[0] ?? '';
-  if (condition.includes('storm') || condition.includes('thunder')) return 'storm';
-  if (condition.includes('snow')) return 'snow';
-  if (
-    condition.includes('rain') ||
-    condition.includes('drizzle') ||
-    condition.includes('shower')
-  ) {
-    return 'rain';
-  }
-  if (
-    condition.includes('cloud') ||
-    condition.includes('overcast') ||
-    condition.includes('fog')
-  ) {
-    return 'cloud';
-  }
-  return event?.tags.includes('night') ? 'moon' : 'sun';
-}
 
 export function CitySheet(props: {
   city: City;

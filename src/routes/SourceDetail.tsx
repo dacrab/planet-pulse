@@ -8,18 +8,17 @@ import {
 import { A, Navigate, useParams } from '@solidjs/router';
 import { Meta, Title } from '@solidjs/meta';
 import { usePulse } from '../stores/pulse';
-import { SOURCE_BY_ID } from '../data/sources';
+import { findSource } from '../data/sources';
 import { intervalLabel, timeAgoLabel } from '../lib/format';
-import type { SourceId } from '../types';
 import { Icon } from '../components/Icon';
-import { Button, Panel, Sparkline } from '../components/UI';
+import { Button, MiniStat, Panel, Sparkline } from '../components/UI';
 import { SourceStatusPill } from '../components/SourceStatusPill';
 import { PagedEventList } from '../components/PagedEventList';
 
 export default function SourceDetail() {
   const pulse = usePulse();
   const params = useParams<{ source: string }>();
-  const source = createMemo(() => SOURCE_BY_ID[params.source as SourceId]);
+  const source = createMemo(() => findSource(params.source));
   const searchId = createUniqueId();
   const [query, setQuery] = createSignal('');
   const deferredQuery = createDeferred(query);
@@ -148,19 +147,19 @@ export default function SourceDetail() {
                 <aside class="flex flex-col gap-4 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
                   <Panel eyebrow="Status" title="Feed telemetry" bodyClass="p-4">
                     <div class="grid grid-cols-2 gap-4">
-                      <Metric
+                      <MiniStat
                         value={String(pulse.counts()[meta().id])}
                         label="items"
                       />
-                      <Metric
+                      <MiniStat
                         value={runtime().latency() ? `${runtime().latency()} ms` : '—'}
                         label="latency"
                       />
-                      <Metric
+                      <MiniStat
                         value={intervalLabel(meta().interval)}
                         label="cadence"
                       />
-                      <Metric
+                      <MiniStat
                         value={
                           runtime().fetchedAt()
                             ? timeAgoLabel(runtime().fetchedAt(), pulse.now())
@@ -214,14 +213,5 @@ export default function SourceDetail() {
         }}
       </Show>
     </>
-  );
-}
-
-function Metric(props: { value: string; label: string }) {
-  return (
-    <div>
-      <p class="display text-2xl leading-none text-ink">{props.value}</p>
-      <p class="eyebrow mt-1 text-[8px] text-faint">{props.label}</p>
-    </div>
   );
 }

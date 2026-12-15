@@ -241,6 +241,7 @@ export function WorldMap() {
       setDragging(true);
     } else if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
+      if (!a || !b) return;
       const center = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       pinch = {
         distance: Math.hypot(a.x - b.x, a.y - b.y),
@@ -261,6 +262,7 @@ export function WorldMap() {
 
     if (pinch && pointers.size >= 2) {
       const [a, b] = [...pointers.values()];
+      if (!a || !b) return;
       const distance = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinch.distance > 0 && mapRef) {
         const nextZoom = clamp(
@@ -398,7 +400,7 @@ export function WorldMap() {
       ? sy
       : clamp(minTop, sy, Math.max(minTop, height));
 
-    return { left, top, below };
+    return { item, left, top, below };
   });
 
   const dash = (value: number) => `${value / zoom()} ${(value + 3) / zoom()}`;
@@ -760,32 +762,35 @@ export function WorldMap() {
           </svg>
 
           <Show when={tooltip()}>
-            {(position) => (
-              <div
-                class="pointer-events-none absolute z-50 w-56 rounded border border-line-strong bg-panel p-3"
-                style={{
-                  left: `${position().left}px`,
-                  top: `${position().top}px`,
-                  transform: position().below
-                    ? `translate(-50%, ${TOOLTIP_GAP}px)`
-                    : `translate(-50%, calc(-100% - ${TOOLTIP_GAP}px))`,
-                }}
-              >
-                <SourceTag source={hover()!.event.source} />
-                <p class="mt-1.5 line-clamp-2 text-xs font-medium leading-snug text-ink">
-                  {hover()!.event.title}
-                </p>
-                <p class="mt-1 text-[10px] text-muted">
-                  {hover()!.event.subtitle}
-                </p>
-                <div class="mt-2 flex items-center justify-between font-mono text-[9px] uppercase tracking-wider text-faint">
-                  <span>{SOURCE_BY_ID[hover()!.event.source].label}</span>
-                  <span>
-                    {timeAgoLabel(hover()!.event.timestamp, pulse.now())}
-                  </span>
+            {(position) => {
+              const event = position().item.event;
+              return (
+                <div
+                  class="pointer-events-none absolute z-50 w-56 rounded border border-line-strong bg-panel p-3"
+                  style={{
+                    left: `${position().left}px`,
+                    top: `${position().top}px`,
+                    transform: position().below
+                      ? `translate(-50%, ${TOOLTIP_GAP}px)`
+                      : `translate(-50%, calc(-100% - ${TOOLTIP_GAP}px))`,
+                  }}
+                >
+                  <SourceTag source={event.source} />
+                  <p class="mt-1.5 line-clamp-2 text-xs font-medium leading-snug text-ink">
+                    {event.title}
+                  </p>
+                  <p class="mt-1 text-[10px] text-muted">
+                    {event.subtitle}
+                  </p>
+                  <div class="mt-2 flex items-center justify-between font-mono text-[9px] uppercase tracking-wider text-faint">
+                    <span>{SOURCE_BY_ID[event.source].label}</span>
+                    <span>
+                      {timeAgoLabel(event.timestamp, pulse.now())}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            }}
           </Show>
         </div>
 

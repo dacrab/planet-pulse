@@ -75,13 +75,15 @@ export function AlertCard(props: { alert: Alert; compact?: boolean }) {
       <Show when={!props.compact}>
         <div class="mt-3 flex items-center gap-2">
           <Show when={props.alert.eventIds[0]}>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => pulse.openEvent(props.alert.eventIds[0])}
-            >
-              View evidence
-            </Button>
+            {(eventId) => (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => pulse.openEvent(eventId())}
+              >
+                View evidence
+              </Button>
+            )}
           </Show>
           <Button
             size="sm"

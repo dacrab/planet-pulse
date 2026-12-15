@@ -43,7 +43,7 @@ function Pill(props: {
   text: string;
   label: string;
   pulse?: boolean;
-  class?: string;
+  class?: string | undefined;
 }) {
   return (
     <span
